@@ -28,6 +28,37 @@ Nilai disimpan persis seperti yang tampil di E-16D.
 
 ---
 
+## Instalasi yang sedang berjalan
+
+| | |
+|---|---|
+| Server | `zabbix` (192.168.70.10) |
+| Folder | `/home/monitoring_nti` |
+| Dashboard | http://192.168.70.10:8081 |
+| Port | 8081, karena 8080 sudah dipakai di server ini. Diatur lewat `WEB_PORT=8081` di `.env` |
+| Login | Password saja, isinya `DASHBOARD_PASSWORD` di `.env` server |
+| Data | `/home/monitoring_nti/data/` (database + log) |
+
+### Update aplikasi di server
+
+```bash
+cd /home/monitoring_nti
+git pull
+docker compose up -d --build
+sleep 10 && curl http://127.0.0.1:8081/healthz   # harus: ok
+```
+
+**Jangan mengedit file yang ada di repo langsung di server** (misalnya `docker-compose.yml`).
+Semua pengaturan server cukup di `.env`, yang tidak ikut repo. Kalau sudah terlanjur diedit dan
+`git pull` menolak dengan pesan *"Your local changes … would be overwritten"*, buang editannya dulu:
+
+```bash
+git checkout <nama-file>
+git pull
+```
+
+---
+
 ## Deploy di server dengan Docker (direkomendasikan)
 
 ### Syarat
@@ -100,6 +131,12 @@ di server sebelum `docker compose up`.
 Isi `WEB_PORT` di `.env`, misalnya `WEB_PORT=8081`, lalu jalankan `docker compose up -d`.
 Dashboard jadi `http://<ip-server>:8081`. `docker-compose.yml` tidak perlu diubah.
 
+Di dalam container app selalu di port 8080. `WEB_PORT` hanya mengatur port di server.
+Jangan mengubah `ports` di `docker-compose.yml` menjadi `"8081:8081"`, karena tidak akan tersambung.
+
+Kalau dashboard bisa dibuka dari server (`curl http://127.0.0.1:8081/healthz` → `ok`) tapi tidak
+dari komputer lain, buka port di firewall server: `ufw allow 8081/tcp`.
+
 ---
 
 ## Menjalankan di PC Windows (tanpa Docker)
@@ -160,8 +197,14 @@ Lalu tutup jendela `start.bat`.
 | Dashboard: "Tidak bisa membaca sensor: … timed out" | Server/PC tidak bisa menjangkau 192.168.6.4. Cek jaringan atau firewall. |
 | "Login E-16D gagal" | Username/password di `.env` salah, atau user diblokir di E-16D. |
 | "Sensor '…' tidak ditemukan" | Nama sensor di E-16D diganti. Samakan `SENSOR_*` di `.env`. |
-| Container langsung berhenti | Lihat `docker compose logs`. Biasanya `DASHBOARD_PASSWORD` belum diisi. |
-| `PermissionError` pada `data/` | Image versi lama. Jalankan `git pull` lalu `docker compose up -d --build`, atau sementara `chown -R 1000:1000 data`. |
+| Browser: "Unable to connect" | Jalankan `docker compose ps` dan `docker compose logs --tail 30`. Container harus `Up`, dan log harus berisi `Dashboard: http://0.0.0.0:8080`. |
+| Log berulang: "DASHBOARD_PASSWORD wajib diisi …" | Isi `DASHBOARD_PASSWORD` di `.env`, lalu `docker compose up -d`. |
+| `curl … Connection refused` tepat setelah `up` | App butuh beberapa detik untuk menyala. Tunggu ±10 detik lalu coba lagi. |
+| `curl` di server `ok`, tapi dari komputer lain gagal | Firewall server. Jalankan `ufw allow <port>/tcp`. |
+| Port tidak tersambung setelah diganti | Port harus diatur lewat `WEB_PORT` di `.env`, bukan dengan mengedit `ports` di `docker-compose.yml`. |
+| `git pull`: "Your local changes … would be overwritten" | Ada file repo yang diedit di server. Jalankan `git checkout <file>` lalu `git pull` lagi. |
+| Browser masih memunculkan kotak username/password | Tampilan versi lama tersimpan di browser. Tekan Ctrl+F5 atau tutup lalu buka lagi tab-nya. |
+| `PermissionError: … /app/data/pencatatan.log` | Folder `data/` dimiliki root. Versi sekarang membereskan ini otomatis. Kalau masih muncul, jalankan `git pull` lalu `docker compose up -d --build`, atau sementara `chown -R 1000:1000 data`. |
 | Jam di riwayat meleset | Pastikan `TIMEZONE=Asia/Jakarta` dan jam server benar. |
 
 ## Struktur project
