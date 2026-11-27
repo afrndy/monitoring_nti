@@ -118,7 +118,7 @@ def export_xlsx():
     wb = Workbook()
     ws = wb.active
     ws.title = "Pencatatan Suhu DC"
-    head = ["Tanggal", "Jam", "Waktu",
+    head = ["Tanggal", "Jam",
             "Suhu Ruangan (°C)", "Status", "Kelembaban Ruangan (%)", "Status"]
     for i in range(1, 5):
         head += [f"Rack {i} Suhu (°C)", "Status", f"Rack {i} Lembab (%)", "Status"]
@@ -126,7 +126,7 @@ def export_xlsx():
 
     for r in rows:
         t = datetime.fromisoformat(r["waktu_catat"])
-        line = [t.date(), t.strftime("%H:%M"), r["waktu"],
+        line = [t.date(), t.strftime("%H:%M"),
                 _num(r["suhu"]), r.get("suhu_status"), _num(r["kelembaban"]), r.get("kelembaban_status")]
         racks = r["racks"] or [{}] * 4
         for rk in racks:
@@ -142,7 +142,7 @@ def export_xlsx():
     for col in ws.columns:
         ws.column_dimensions[col[0].column_letter].width = 13
     ws.column_dimensions["A"].width = 12
-    ws.freeze_panes = "D2"
+    ws.freeze_panes = "C2"
     ws.auto_filter.ref = ws.dimensions
 
     buf = io.BytesIO()

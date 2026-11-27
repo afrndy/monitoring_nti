@@ -22,7 +22,6 @@ lokal dan bisa dilihat atau diunduh sebagai Excel dari dashboard.
 | Rack 1–4 Suhu | Temperature Rack #1 … #4 |
 | Rack 1–4 Lembab | Humidity Rack #1 … #4 |
 | Status tiap angka | Status sensor di E-16D (Normal / Alert / dll.) |
-| Waktu | Pagi sebelum jam 12:00, Sore mulai 12:00 |
 
 Nilai disimpan persis seperti yang tampil di E-16D.
 
@@ -164,7 +163,6 @@ Komputer harus menyala pada jam-jam jadwal. Jadwal yang terlewat saat komputer m
 | `ENVIROMUX_HOST` | `192.168.6.4` | Alamat E-16D |
 | `ENVIROMUX_USER` / `ENVIROMUX_PASS` | – | Login E-16D (wajib) |
 | `SCHEDULE` | `06:00,09:00,12:00,15:00,18:00,21:00,23:59` | Jam pencatatan, dipisah koma |
-| `SORE_MULAI_JAM` | `12` | Sebelum jam ini = Pagi, sesudahnya Sore |
 | `TIMEZONE` | `Asia/Jakarta` | Zona waktu jadwal |
 | `WEB_HOST` | `127.0.0.1` | Di Docker otomatis `0.0.0.0` |
 | `WEB_PORT` | `8080` | Port dashboard |

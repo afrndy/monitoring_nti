@@ -82,10 +82,10 @@
     <div class="tbl-wrap">
       <table>
         <thead><tr>
-          <th>Tanggal</th><th>Jam</th><th>Waktu</th><th>Suhu</th><th>Lembab</th>
+          <th>Tanggal</th><th>Jam</th><th>Suhu</th><th>Lembab</th>
           <th>Rack 1</th><th>Rack 2</th><th>Rack 3</th><th>Rack 4</th>
         </tr></thead>
-        <tbody id="hist"><tr><td colspan="9" class="sub">Belum ada data</td></tr></tbody>
+        <tbody id="hist"><tr><td colspan="8" class="sub">Belum ada data</td></tr></tbody>
       </table>
     </div>
     <div class="pager">
@@ -164,14 +164,14 @@ async function loadHistory() {
   $('prev').disabled = page <= 1;
   $('nextPage').disabled = page >= pages;
   const rows = res.rows;
-  if (!rows.length) { $('hist').innerHTML = '<tr><td colspan="9" class="sub">Belum ada data</td></tr>'; return; }
+  if (!rows.length) { $('hist').innerHTML = '<tr><td colspan="8" class="sub">Belum ada data</td></tr>'; return; }
   $('hist').innerHTML = rows.map(r => {
     if (r.status !== 'tercatat')
-      return `<tr><td>${tgl(r.waktu_catat)}</td><td>${r.waktu_catat.slice(11,16)}</td><td>${esc(r.waktu)}</td>
+      return `<tr><td>${tgl(r.waktu_catat)}</td><td>${r.waktu_catat.slice(11,16)}</td>
         <td colspan="6" class="err">Gagal membaca sensor: ${esc(r.error)}</td></tr>`;
     const racks = [0,1,2,3].map(i => r.racks[i]);
     return `<tr>
-      <td>${tgl(r.waktu_catat)}</td><td>${r.waktu_catat.slice(11,16)}</td><td>${esc(r.waktu)}</td>
+      <td>${tgl(r.waktu_catat)}</td><td>${r.waktu_catat.slice(11,16)}</td>
       <td class="num">${val(r.suhu, '°C', r.suhu_status)}</td>
       <td class="num">${val(r.kelembaban, '%', r.kelembaban_status)}</td>
       ${racks.map(k => `<td class="num">${rackCell(k)}</td>`).join('')}</tr>`;
