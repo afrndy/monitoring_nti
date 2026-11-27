@@ -1,8 +1,10 @@
+import hashlib
 import hmac
 import io
-from datetime import datetime
+import time
+from datetime import datetime, timedelta
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, redirect, render_template, request, session, url_for
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
@@ -17,16 +19,45 @@ def set_scheduler(s):
     _scheduler = s
 
 
+# Kunci sesi diturunkan dari password: ganti password = semua sesi lama otomatis keluar.
+app.secret_key = hashlib.sha256(f"pencatatan-suhu-dc:{config.DASHBOARD_PASSWORD}".encode()).digest()
+app.permanent_session_lifetime = timedelta(days=30)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+
+PUBLIC_PATHS = {"/healthz", "/login"}
+
+
 @app.before_request
 def _auth():
-    # Kalau DASHBOARD_PASSWORD diisi (wajib saat dipasang di server), minta Basic Auth.
+    # Kalau DASHBOARD_PASSWORD diisi (wajib saat dipasang di server), minta login.
+    if not config.DASHBOARD_PASSWORD or request.path in PUBLIC_PATHS or session.get("login"):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify(ok=False, error="Login diperlukan"), 401
+    return redirect(url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
     pw = config.DASHBOARD_PASSWORD
-    if not pw or request.path == "/healthz":
-        return None
-    a = request.authorization
-    if a and hmac.compare_digest(a.password or "", pw):
-        return None
-    return Response("Login diperlukan", 401, {"WWW-Authenticate": 'Basic realm="Pencatatan Suhu DC"'})
+    if not pw:
+        return redirect(url_for("index"))
+    error = None
+    if request.method == "POST":
+        if hmac.compare_digest(request.form.get("password", "").encode(), pw.encode()):
+            session.clear()
+            session.permanent = True
+            session["login"] = True
+            return redirect(url_for("index"))
+        time.sleep(1)  # perlambat tebak-tebakan password
+        error = "Password salah"
+    return render_template("login.html", error=error), (401 if error else 200)
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 @app.get("/healthz")
@@ -36,7 +67,7 @@ def healthz():
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", auth=bool(config.DASHBOARD_PASSWORD))
 
 
 @app.get("/api/status")

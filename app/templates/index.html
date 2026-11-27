@@ -57,6 +57,7 @@
     <div class="actions">
       <span id="msg" class="sub"></span>
       <button id="btnCatat">Catat Sekarang</button>
+      {% if auth %}<form method="post" action="/logout" style="margin:0"><button class="btn ghost" type="submit">Keluar</button></form>{% endif %}
     </div>
   </header>
 
@@ -99,6 +100,12 @@
 
 <script>
 const $ = id => document.getElementById(id);
+// fetch + arahkan ke halaman login kalau sesi habis
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  if (r.status === 401) { location.href = '/login'; throw new Error('Login diperlukan'); }
+  return r;
+}
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tgl = iso => new Date(iso).toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'});
 const fmt = iso => new Date(iso).toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'});
@@ -110,13 +117,13 @@ const rackCell = r => r
   ? `${val(r.suhu, '°C', r.suhu_status)}<br>${val(r.lembab, '%', r.lembab_status)}` : '–';
 
 async function loadStatus() {
-  const s = await (await fetch('/api/status')).json();
+  const s = await (await api('/api/status')).json();
   $('next').textContent = s.next_run ? fmt(s.next_run) : '–';
   $('sched').textContent = 'Jadwal: ' + s.schedule.join(', ');
 }
 
 async function loadCurrent() {
-  const d = await (await fetch('/api/current')).json();
+  const d = await (await api('/api/current')).json();
   if (!d.ok) { $('live').innerHTML = `<span class="err">Tidak bisa membaca sensor: ${esc(d.error)}</span>`; return; }
   renderCards(d);
 }
@@ -149,7 +156,7 @@ async function loadHistory() {
   const p = range();
   $('btnXlsx').href = '/export.xlsx?' + p;
   p.set('page', page); p.set('per', PER);
-  const res = await (await fetch('/api/history?' + p)).json();
+  const res = await (await api('/api/history?' + p)).json();
   const pages = Math.max(1, Math.ceil(res.total / PER));
   if (page > pages) { page = pages; return loadHistory(); }
   const from = res.total ? (page - 1) * PER + 1 : 0, to = Math.min(page * PER, res.total);
@@ -178,7 +185,7 @@ $('nextPage').onclick = () => { page++; loadHistory(); };
 $('btnCatat').onclick = async () => {
   const b = $('btnCatat'); b.disabled = true; $('msg').textContent = 'Mencatat…';
   try {
-    const r = await (await fetch('/api/catat', {method: 'POST'})).json();
+    const r = await (await api('/api/catat', {method: 'POST'})).json();
     const jam = r.waktu_catat.slice(11,16);
     if (r.status === 'tercatat') renderCards(r);  // kartu = angka yang tercatat
     $('msg').textContent = r.status !== 'tercatat' ? 'Gagal: ' + r.error

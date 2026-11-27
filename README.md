@@ -66,7 +66,9 @@ docker compose ps
 docker compose logs -f
 ```
 
-Buka `http://<ip-server>:8080`. Browser akan meminta login: username bebas, password = `DASHBOARD_PASSWORD`.
+Buka `http://<ip-server>:8080` (atau port di `WEB_PORT`). Halaman login hanya meminta password,
+yaitu isi `DASHBOARD_PASSWORD`. Login diingat 30 hari; tombol **Keluar** ada di kanan atas.
+Mengganti `DASHBOARD_PASSWORD` otomatis mengeluarkan semua yang sedang login.
 
 ### Perintah sehari-hari
 
