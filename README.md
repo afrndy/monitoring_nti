@@ -1,1 +1,179 @@
-# monitoring_nti
+# Pencatatan Suhu Data Center
+
+Aplikasi web kecil yang mencatat suhu dan kelembaban ruang Data Center secara otomatis
+dari monitoring **NTI ENVIROMUX E-16D** (`192.168.6.4`). Hasilnya disimpan di database
+lokal dan bisa dilihat atau diunduh sebagai Excel dari dashboard.
+
+## Fitur
+
+- Pencatatan otomatis sesuai jadwal. Default: **06:00, 09:00, 12:00, 15:00, 18:00, 21:00, 23:59 WIB**.
+- Tombol **Catat Sekarang** untuk mencatat manual. Satu menit maksimal satu catatan.
+- Dashboard berisi kondisi terkini (diperbarui tiap menit), riwayat dengan filter tanggal dan pagination,
+  serta tombol **Unduh Excel** (.xlsx).
+- Kalau E-16D tidak bisa dibaca saat jadwal, catatan tetap dibuat dengan keterangan gagal,
+  supaya kelihatan ada jam yang terlewat.
+
+## Data yang dicatat
+
+| Kolom | Sensor di E-16D |
+|---|---|
+| Suhu Ruangan | Internal Temperature |
+| Kelembaban Ruangan | Internal Humidity |
+| Rack 1–4 Suhu | Temperature Rack #1 … #4 |
+| Rack 1–4 Lembab | Humidity Rack #1 … #4 |
+| Status tiap angka | Status sensor di E-16D (Normal / Alert / dll.) |
+| Waktu | Pagi sebelum jam 12:00, Sore mulai 12:00 |
+
+Nilai disimpan persis seperti yang tampil di E-16D.
+
+---
+
+## Deploy di server dengan Docker (direkomendasikan)
+
+### Syarat
+
+- Docker dan Docker Compose v2 (`docker compose version`).
+- Server **bisa mengakses `http://192.168.6.4`**. Cek dengan `curl -I http://192.168.6.4/login.asp`.
+
+### Langkah
+
+```bash
+# 1. Salin folder project ke server, lalu masuk ke foldernya
+cd pencatatan-suhu-dc
+
+# 2. Buat file konfigurasi
+cp .env.example .env
+nano .env
+```
+
+Isi minimal di `.env`:
+
+```env
+ENVIROMUX_USER=<username E-16D>
+ENVIROMUX_PASS=<password E-16D>
+DASHBOARD_PASSWORD=<password untuk membuka dashboard>
+```
+
+`DASHBOARD_PASSWORD` **wajib diisi**. Tanpa itu container sengaja menolak jalan, supaya
+dashboard tidak terbuka untuk semua orang di jaringan.
+
+```bash
+# 3. Siapkan folder data (container berjalan sebagai uid 1000)
+mkdir -p data && sudo chown 1000:1000 data
+
+# 4. Build dan jalankan
+docker compose up -d --build
+
+# 5. Cek status dan log
+docker compose ps
+docker compose logs -f
+```
+
+Buka `http://<ip-server>:8080`. Browser akan meminta login: username bebas, password = `DASHBOARD_PASSWORD`.
+
+### Perintah sehari-hari
+
+| Keperluan | Perintah |
+|---|---|
+| Lihat log | `docker compose logs -f` |
+| Restart | `docker compose restart` |
+| Stop | `docker compose down` |
+| Update setelah kode diganti | `docker compose up -d --build` |
+| Setelah mengubah `.env` | `docker compose up -d` (container dibuat ulang) |
+
+Container otomatis hidup lagi setelah server reboot (`restart: unless-stopped`).
+
+### Lokasi data
+
+Semua data ada di folder `./data` di host:
+
+- `data/pencatatan.db`: database riwayat (SQLite)
+- `data/pencatatan.log`: log aplikasi
+
+Untuk **backup**, cukup salin `data/pencatatan.db`. Sebaiknya salin saat container berhenti,
+atau pakai `sqlite3 data/pencatatan.db ".backup backup.db"`.
+
+Untuk **memindahkan riwayat dari PC ke server**, salin `data/pencatatan.db` dari PC ke folder `data/`
+di server sebelum `docker compose up`.
+
+### Mengganti port
+
+Ubah sisi kiri di `docker-compose.yml`, misalnya `"9090:8080"`, lalu `docker compose up -d`.
+
+---
+
+## Menjalankan di PC Windows (tanpa Docker)
+
+Butuh Python 3.12.
+
+1. Salin `.env.example` menjadi `.env`, lalu isi `ENVIROMUX_USER` dan `ENVIROMUX_PASS`.
+2. Klik dua kali `start.bat`. Saat pertama dijalankan, dependency akan diinstal otomatis.
+3. Buka http://127.0.0.1:8080. Jendela konsol `start.bat` jangan ditutup.
+
+Supaya otomatis jalan setiap login Windows (sekali saja):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install_autostart.ps1
+```
+
+Komputer harus menyala pada jam-jam jadwal. Jadwal yang terlewat saat komputer mati tidak disusulkan.
+
+---
+
+## Konfigurasi (`.env`)
+
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `ENVIROMUX_HOST` | `192.168.6.4` | Alamat E-16D |
+| `ENVIROMUX_USER` / `ENVIROMUX_PASS` | – | Login E-16D (wajib) |
+| `SCHEDULE` | `06:00,09:00,12:00,15:00,18:00,21:00,23:59` | Jam pencatatan, dipisah koma |
+| `SORE_MULAI_JAM` | `12` | Sebelum jam ini = Pagi, sesudahnya Sore |
+| `TIMEZONE` | `Asia/Jakarta` | Zona waktu jadwal |
+| `WEB_HOST` | `127.0.0.1` | Di Docker otomatis `0.0.0.0` |
+| `WEB_PORT` | `8080` | Port dashboard |
+| `DASHBOARD_PASSWORD` | – | Wajib kalau `WEB_HOST` bukan `127.0.0.1` |
+| `SENSOR_SUHU` / `SENSOR_KELEMBABAN` | `Internal Temperature` / `Internal Humidity` | Nama sensor ruangan |
+| `SENSOR_RACKn_SUHU` / `SENSOR_RACKn_LEMBAB` | `Temperature Rack #n` / `Humidity Rack #n` | Nama sensor rack (n = 1–4) |
+
+Nama sensor harus sama persis dengan kolom *Description* di halaman Summary E-16D.
+Kalau nama mengandung `#`, beri tanda kutip, misalnya `SENSOR_RACK1_SUHU="Temperature Rack #1"`.
+
+**Jangan pernah meng-commit atau membagikan file `.env`**, karena berisi password.
+
+---
+
+## Penting: jalankan satu instance saja
+
+Kalau aplikasi jalan di PC **dan** di server sekaligus, pencatatan terjadi dua kali di dua database terpisah.
+Setelah pindah ke server, matikan versi PC:
+
+```powershell
+Unregister-ScheduledTask -TaskName "Pencatatan Suhu DC" -Confirm:$false   # kalau autostart dipasang
+```
+
+Lalu tutup jendela `start.bat`.
+
+## Troubleshooting
+
+| Gejala | Penyebab / solusi |
+|---|---|
+| Dashboard: "Tidak bisa membaca sensor: … timed out" | Server/PC tidak bisa menjangkau 192.168.6.4. Cek jaringan atau firewall. |
+| "Login E-16D gagal" | Username/password di `.env` salah, atau user diblokir di E-16D. |
+| "Sensor '…' tidak ditemukan" | Nama sensor di E-16D diganti. Samakan `SENSOR_*` di `.env`. |
+| Container langsung berhenti | Lihat `docker compose logs`. Biasanya `DASHBOARD_PASSWORD` belum diisi. |
+| `PermissionError` pada `data/` | Jalankan `sudo chown 1000:1000 data`. |
+| Jam di riwayat meleset | Pastikan `TIMEZONE=Asia/Jakarta` dan jam server benar. |
+
+## Struktur project
+
+```
+app/
+  enviromux.py        login dan baca sensor E-16D
+  jobs.py             proses pencatatan dan jadwal
+  db.py               database SQLite
+  web.py              API, dashboard, export Excel
+  templates/index.html
+run.py                titik masuk aplikasi
+Dockerfile, docker-compose.yml
+start.bat, install_autostart.ps1   untuk Windows
+```

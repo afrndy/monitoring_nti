@@ -1,0 +1,10 @@
+.env
+.venv
+.vscode
+.git
+data
+*.log
+__pycache__
+*.pyc
+start.bat
+install_autostart.ps1
