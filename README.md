@@ -58,13 +58,10 @@ DASHBOARD_PASSWORD=<password untuk membuka dashboard>
 dashboard tidak terbuka untuk semua orang di jaringan.
 
 ```bash
-# 3. Siapkan folder data (container berjalan sebagai uid 1000)
-mkdir -p data && sudo chown 1000:1000 data
-
-# 4. Build dan jalankan
+# 3. Build dan jalankan
 docker compose up -d --build
 
-# 5. Cek status dan log
+# 4. Cek status dan log
 docker compose ps
 docker compose logs -f
 ```
@@ -161,7 +158,7 @@ Lalu tutup jendela `start.bat`.
 | "Login E-16D gagal" | Username/password di `.env` salah, atau user diblokir di E-16D. |
 | "Sensor '…' tidak ditemukan" | Nama sensor di E-16D diganti. Samakan `SENSOR_*` di `.env`. |
 | Container langsung berhenti | Lihat `docker compose logs`. Biasanya `DASHBOARD_PASSWORD` belum diisi. |
-| `PermissionError` pada `data/` | Jalankan `sudo chown 1000:1000 data`. |
+| `PermissionError` pada `data/` | Image versi lama. Jalankan `git pull` lalu `docker compose up -d --build`, atau sementara `chown -R 1000:1000 data`. |
 | Jam di riwayat meleset | Pastikan `TIMEZONE=Asia/Jakarta` dan jam server benar. |
 
 ## Struktur project
