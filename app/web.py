@@ -21,16 +21,30 @@ def set_scheduler(s):
 
 # Kunci sesi diturunkan dari password: ganti password = semua sesi lama otomatis keluar.
 app.secret_key = hashlib.sha256(f"pencatatan-suhu-dc:{config.DASHBOARD_PASSWORD}".encode()).digest()
-app.permanent_session_lifetime = timedelta(days=30)
+app.permanent_session_lifetime = timedelta(minutes=config.SESI_MENIT)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
 PUBLIC_PATHS = {"/healthz", "/login"}
 
 
+def _sesi_aktif() -> bool:
+    """Sesi berlaku kalau aktivitas terakhir < SESI_MENIT lalu.
+    Permintaan refresh otomatis (header X-Background) tidak memperpanjang sesi."""
+    if not session.get("login"):
+        return False
+    now = time.time()
+    if now - session.get("aktif", 0) > config.SESI_MENIT * 60:
+        session.clear()
+        return False
+    if request.headers.get("X-Background") != "1":
+        session["aktif"] = now
+    return True
+
+
 @app.before_request
 def _auth():
     # Kalau DASHBOARD_PASSWORD diisi (wajib saat dipasang di server), minta login.
-    if not config.DASHBOARD_PASSWORD or request.path in PUBLIC_PATHS or session.get("login"):
+    if not config.DASHBOARD_PASSWORD or request.path in PUBLIC_PATHS or _sesi_aktif():
         return None
     if request.path.startswith("/api/"):
         return jsonify(ok=False, error="Login diperlukan"), 401
@@ -48,6 +62,7 @@ def login():
             session.clear()
             session.permanent = True
             session["login"] = True
+            session["aktif"] = time.time()
             return redirect(url_for("index"))
         time.sleep(1)  # perlambat tebak-tebakan password
         error = "Password salah"

@@ -97,8 +97,13 @@ docker compose logs -f
 ```
 
 Buka `http://<ip-server>:8080` (atau port di `WEB_PORT`). Halaman login hanya meminta password,
-yaitu isi `DASHBOARD_PASSWORD`. Login diingat 30 hari; tombol **Keluar** ada di kanan atas.
-Mengganti `DASHBOARD_PASSWORD` otomatis mengeluarkan semua yang sedang login.
+yaitu isi `DASHBOARD_PASSWORD`. Tombol **Keluar** ada di kanan atas.
+
+**Keluar otomatis setelah 5 menit tanpa aktivitas** (diatur lewat `SESI_MENIT` di `.env`).
+Yang dihitung aktivitas: membuka/refresh halaman, Catat Sekarang, filter tanggal, pindah halaman,
+dan Unduh Excel. Refresh data otomatis di dashboard tidak dihitung, jadi tab yang dibiarkan terbuka
+tetap akan keluar dan kembali ke halaman login.
+Mengganti `DASHBOARD_PASSWORD` juga mengeluarkan semua yang sedang login.
 
 ### Perintah sehari-hari
 
@@ -167,6 +172,7 @@ Komputer harus menyala pada jam-jam jadwal. Jadwal yang terlewat saat komputer m
 | `WEB_HOST` | `127.0.0.1` | Di Docker otomatis `0.0.0.0` |
 | `WEB_PORT` | `8080` | Port dashboard |
 | `DASHBOARD_PASSWORD` | – | Wajib kalau `WEB_HOST` bukan `127.0.0.1` |
+| `SESI_MENIT` | `5` | Keluar otomatis setelah sekian menit tanpa aktivitas |
 | `SENSOR_SUHU` / `SENSOR_KELEMBABAN` | `Internal Temperature` / `Internal Humidity` | Nama sensor ruangan |
 | `SENSOR_RACKn_SUHU` / `SENSOR_RACKn_LEMBAB` | `Temperature Rack #n` / `Humidity Rack #n` | Nama sensor rack (n = 1–4) |
 

@@ -100,8 +100,10 @@
 
 <script>
 const $ = id => document.getElementById(id);
-// fetch + arahkan ke halaman login kalau sesi habis
-async function api(url, opt) {
+// fetch + arahkan ke halaman login kalau sesi habis.
+// bg = refresh otomatis: tidak dihitung sebagai aktivitas, jadi sesi tetap bisa habis.
+async function api(url, opt = {}, bg = false) {
+  if (bg) opt.headers = {...(opt.headers || {}), 'X-Background': '1'};
   const r = await fetch(url, opt);
   if (r.status === 401) { location.href = '/login'; throw new Error('Login diperlukan'); }
   return r;
@@ -116,14 +118,14 @@ const val = (v, unit, st) => v == null ? '–'
 const rackCell = r => r
   ? `${val(r.suhu, '°C', r.suhu_status)}<br>${val(r.lembab, '%', r.lembab_status)}` : '–';
 
-async function loadStatus() {
-  const s = await (await api('/api/status')).json();
+async function loadStatus(bg) {
+  const s = await (await api('/api/status', {}, bg)).json();
   $('next').textContent = s.next_run ? fmt(s.next_run) : '–';
   $('sched').textContent = 'Jadwal: ' + s.schedule.join(', ');
 }
 
-async function loadCurrent() {
-  const d = await (await api('/api/current')).json();
+async function loadCurrent(bg) {
+  const d = await (await api('/api/current', {}, bg)).json();
   if (!d.ok) { $('live').innerHTML = `<span class="err">Tidak bisa membaca sensor: ${esc(d.error)}</span>`; return; }
   renderCards(d);
 }
@@ -152,13 +154,13 @@ function range() {
 const PER = 4;
 let page = 1;
 
-async function loadHistory() {
+async function loadHistory(bg) {
   const p = range();
   $('btnXlsx').href = '/export.xlsx?' + p;
   p.set('page', page); p.set('per', PER);
-  const res = await (await api('/api/history?' + p)).json();
+  const res = await (await api('/api/history?' + p, {}, bg)).json();
   const pages = Math.max(1, Math.ceil(res.total / PER));
-  if (page > pages) { page = pages; return loadHistory(); }
+  if (page > pages) { page = pages; return loadHistory(bg); }
   const from = res.total ? (page - 1) * PER + 1 : 0, to = Math.min(page * PER, res.total);
   $('pageInfo').textContent = `${from}–${to} dari ${res.total} catatan · Halaman ${page} / ${pages}`;
   $('prev').disabled = page <= 1;
@@ -195,8 +197,8 @@ $('btnCatat').onclick = async () => {
 };
 
 loadStatus(); loadCurrent(); loadHistory();
-setInterval(loadCurrent, 60000);
-setInterval(() => { loadStatus(); loadHistory(); }, 30000);
+setInterval(() => loadCurrent(true), 60000);
+setInterval(() => { loadStatus(true); loadHistory(true); }, 30000);
 </script>
 </body>
 </html>

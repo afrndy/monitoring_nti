@@ -33,5 +33,7 @@ TZ = ZoneInfo(_env("TIMEZONE", "Asia/Jakarta"))
 WEB_HOST = _env("WEB_HOST", "127.0.0.1")
 WEB_PORT = int(_env("WEB_PORT", "8080"))
 DASHBOARD_PASSWORD = _env("DASHBOARD_PASSWORD")
+# Keluar otomatis setelah sekian menit tanpa aktivitas (refresh otomatis tidak dihitung)
+SESI_MENIT = int(_env("SESI_MENIT", "5"))
 
 DB_PATH = BASE_DIR / "data" / "pencatatan.db"
