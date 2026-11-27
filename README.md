@@ -95,7 +95,8 @@ di server sebelum `docker compose up`.
 
 ### Mengganti port
 
-Ubah sisi kiri di `docker-compose.yml`, misalnya `"9090:8080"`, lalu `docker compose up -d`.
+Isi `WEB_PORT` di `.env`, misalnya `WEB_PORT=8081`, lalu jalankan `docker compose up -d`.
+Dashboard jadi `http://<ip-server>:8081`. `docker-compose.yml` tidak perlu diubah.
 
 ---
 

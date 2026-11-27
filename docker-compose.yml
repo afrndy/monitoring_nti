@@ -6,13 +6,14 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # Di dalam container harus 0.0.0.0 supaya bisa diakses lewat port di bawah.
+      # Di dalam container app selalu di 0.0.0.0:8080.
       # Karena itu DASHBOARD_PASSWORD wajib diisi di .env.
       WEB_HOST: 0.0.0.0
       WEB_PORT: 8080
       TZ: Asia/Jakarta
     ports:
-      - "8080:8080"
+      # Port di server diatur lewat WEB_PORT di .env (default 8080)
+      - "${WEB_PORT:-8080}:8080"
     volumes:
       # database dan log disimpan di folder ./data di host
       - ./data:/app/data
